@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="ro" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AURA DOCS PRO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <canvas id="auroraCanvas"></canvas>
+  <canvas id="fxSparkleCanvas"></canvas>
+
+  <!-- Global Drag & Drop Overlay -->
+  <div class="dropzone-overlay" id="globalDropOverlay" hidden>
+    <div class="dz-card">
+      <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="12" y1="18" x2="12" y2="12"/>
+        <polyline points="9 15 12 12 15 15"/>
+      </svg>
+      <h2>Eliberează fișierele în Aura Docs</h2>
+      <p id="dropOverlayHint">PDF, imagini (PNG/JPG/WebP), Word (.docx) sau PowerPoint (.pptx)</p>
+    </div>
+  </div>
+
+  <!-- Busy Processing Overlay -->
+  <div class="busy-overlay" id="busyOverlay" hidden>
+    <div class="busy-card">
+      <div class="pulse-ring-loader"><span></span><span></span></div>
+      <h3 id="busyTitle">Se procesează local...</h3>
+      <p id="busySubtitle">100% offline pe PC-ul tău</p>
+    </div>
+  </div>
+
+  <div class="desktop-app">
+    <!-- ==================== SIDEBAR ==================== -->
+    <aside class="sidebar">
+      <div class="brand-box">
+        <div class="prism-logo doc-prism" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="8" y1="13" x2="16" y2="13"/>
+            <line x1="8" y1="17" x2="13" y2="17"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name">AURA <em>DOCS</em> <span class="mini-3d-tag">3D</span></div>
+          <div class="brand-edition">PRO STUDIO • OFFLINE</div>
+        </div>
+        <button type="button" class="theme-icon-btn" id="btnToggleTheme" title="Comută tema Dark / Light">
+          <svg id="iconSun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" hidden>
+            <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <svg id="iconMoon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="side-nav">
+        <button type="button" class="nav-item active" data-view="studio" id="navStudio">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+          </svg>
+          <span>PDF Studio</span>
+          <span class="nav-pill subtle" id="navStudioPages" hidden>0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="convert" id="navConvert">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <polyline points="17 1 21 5 17 9"/>
+            <path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+            <polyline points="7 23 3 19 7 15"/>
+            <path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+          </svg>
+          <span>Compresie &amp; Conversii</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="ocr" id="navOcr">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M4 7V4h3"/><path d="M20 7V4h-3"/><path d="M4 17v3h3"/><path d="M20 17v3h-3"/>
+            <line x1="7" y1="12" x2="17" y2="12"/><line x1="9" y1="8.5" x2="15" y2="8.5"/><line x1="9" y1="15.5" x2="14" y2="15.5"/>
+          </svg>
+          <span>OCR Local AI</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="reader" id="navReader">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+          </svg>
+          <span>Reader &amp; Inspector</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="history" id="navHistory">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span>Exporturi</span>
+          <span class="nav-pill subtle" id="navHistoryCount" hidden>0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="status-readout">
+          <div class="sr-head">
+            <span class="led-dot"></span>
+            <span>MOTOR OFFLINE</span>
+          </div>
+          <div class="sr-val" id="sidebarEngineReadout">PyMuPDF + RapidOCR</div>
+          <div class="sr-sub">Procesare 100% locală, fără cloud</div>
+        </div>
+
+        <div class="folder-card">
+          <div class="fc-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+            </svg>
+            <span>Folder Salvare</span>
+          </div>
+          <div class="fc-path" id="folderPathText" title="">outputs</div>
+          <div class="fc-btns">
+            <button type="button" class="mini-btn" id="btnChangeFolder">Schimbă</button>
+            <button type="button" class="mini-btn ghost" id="btnOpenFolder">Deschide</button>
+          </div>
+        </div>
+
+        <div class="sidebar-footer-row">
+          <span class="ver-tag" id="sidebarVerTag">v1.0.0</span>
+          <button type="button" class="mini-btn ghost" id="btnTrimRam" title="Eliberează memoria RAM nefolosită">Eco RAM</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN WORKSPACE ==================== -->
+    <main class="workspace" id="mainWorkspace">
+
+      <!-- ==================== VIEW 1: PDF STUDIO (ORGANIZE / MERGE / SPLIT) ==================== -->
+      <section class="view-pane active" id="viewStudio">
+        <header class="view-header">
+          <div class="vh-title-cluster">
+            <div class="vh-row">
+              <h1>PDF Studio</h1>
+              <span class="sticker-chip rot-neg">✨ STUDIO 3D</span>
+              <span class="sticker-chip cyan rot-pos">✍ LIVE EDIT</span>
+            </div>
+            <p>Editează direct în PDF (desen, stickere, post-it, selecție &amp; modificare text, semnătură), reordonează, unește sau împarte</p>
+          </div>
+          <div class="segmented-tabs pro-dock-tabs" id="studioSubTabs">
+            <button type="button" class="seg-tab active" data-studiotab="editor">
+              <span class="tab-ico violet">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              </span>
+              <span>Editor PDF</span>
+            </button>
+            <button type="button" class="seg-tab" data-studiotab="organize">
+              <span class="tab-ico cyan">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+              </span>
+              <span>Organizator</span>
+            </button>
+            <button type="button" class="seg-tab" data-studiotab="merge">
+              <span class="tab-ico emerald">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><path d="M12 8v8"/><path d="m8 12 4 4 4-4"/></svg>
+              </span>
+              <span>Merge (Unire)</span>
+            </button>
+            <button type="button" class="seg-tab" data-studiotab="split">
+              <span class="tab-ico amber">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+              </span>
+              <span>Split (Împărțire)</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Sub-pane 1-EDITOR: INTERACTIVE PDF EDITOR -->
+        <div class="subpane active" id="studioPaneEditor">
+          <div class="bento-card editor-ribbon-card">
+            <div class="ed-ribbon-top">
+              <div class="btn-group">
+                <button type="button" class="bar-btn primary" id="btnEdPickPdf">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+                  </svg>
+                  <span>Deschide PDF</span>
+                </button>
+
+                <div class="ed-page-nav" id="edPageNavWrap" hidden>
+                  <button type="button" class="icon-btn" id="btnEdPrevPage" title="Pagina anterioară">◀</button>
+                  <span class="ed-page-Readout" id="edPageReadout">1 / 1</span>
+                  <button type="button" class="icon-btn" id="btnEdNextPage" title="Pagina următoare">▶</button>
+                  <div class="rt-divider"></div>
+                  <button type="button" class="icon-btn" id="btnEdZoomOut" title="Micșorează">−</button>
+                  <span class="zoom-pct" id="edZoomLabel">100%</span>
+                  <button type="button" class="icon-btn" id="btnEdZoomIn" title="Mărește">+</button>
+                </div>
+              </div>
+
+              <!-- Interactive Tool Palette -->
+              <div class="ed-tools-bar" id="edToolsBar">
+                <button type="button" class="ed-tool-btn active" data-edtool="select" title="Selectează text cu mouse-ul pentru Copiere, Highlight, Subliniere sau Redactare">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 4h14"/><path d="M12 4v16"/><path d="M8 20h8"/></svg>
+                  <small>Selectare</small>
+                </button>
+                <button type="button" class="ed-tool-btn" data-edtool="edit_text" title="Click pe orice rând existent din PDF pentru a-l modifica direct">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"/></svg>
+                  <small>Modifică Text</small>
+                </button>
+                <button type="button" class="ed-tool-btn" data-edtool="add_text" title="Click oriunde pe pagină pentru a adăuga text nou">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="19" y1="13" x2="19" y2="19"/><line x1="16" y1="16" x2="22" y2="16"/></svg>
+                  <small>+ Text</small>
+                </button>
+                <button type="button" class="ed-tool-btn" data-edtool="pen" title="Desen liber cu creionul">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="m12 19 7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="m2 2 7.586 7.586"/></svg>
+                  <small>Creion</small>
+                </button>
+                <button type="button" class="ed-tool-btn" data-edtool="highlighter" title="Marker evidențiator semitransparent">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+                  <small>Marker</small>
+                </button>
+                <button type="button" class="ed-tool-btn" data-edtool="arrow" title="Trage pe pagină pentru a desena o săgeată">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="9 5 19 5 19 15"/></svg>
+                  <small>Săgeată</small>
+                </button>
+                <button type="button" class="ed-tool-btn" data-edtool="rect" title="Desenează un chenar / dreptunghi">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="5" width="18" height="14" rx="2"/></svg>
+                  <small>Chenar</small>
+                </button>
+                <button type="button" class="ed-tool-btn" data-edtool="ellipse" title="Desenează un cerc / elipsă">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="9"/></svg>
+                  <small>Cerc</small>
+                </button>
+                <button type="button" class="ed-tool-btn" data-edtool="whiteout" title="Corector alb — acoperă zone sau ștampile nedorite">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="4" y="6" width="16" height="12" rx="2" fill="currentColor" fill-opacity="0.22"/></svg>
+                  <small>Corector</small>
+                </button>
+                <button type="button" class="ed-tool-btn" data-edtool="redact" title="Redactare confidențială — șterge definitiv textul de dedesubt">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  <small>Redactare</small>
+                </button>
+                <button type="button" class="ed-tool-btn" data-edtool="sticky_note" title="Click pe pagină pentru a lipi un Post-it / Sticky Note 3D editabil">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z"/><polyline points="14 3 14 9 21 9"/></svg>
+                  <small>Post-it 3D</small>
+                </button>
+                <button type="button" class="ed-tool-btn sticker-trigger-btn" data-edtool="stickers" id="btnEdOpenStickers" title="Deschide galeria cu Stickere 3D, Insigne, Bife și Ștampile ilustrate">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+                  <small>Stickere 3D</small>
+                </button>
+                <button type="button" class="ed-tool-btn" data-edtool="signature" id="btnEdOpenSigModal" title="Desenează și plasează semnătura electronică">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M2 20h20"/><path d="M4 16c2.5-4 5-6 6.5-3s1 4 3.5 1 3.5-4 6-1"/></svg>
+                  <small>Semnătură</small>
+                </button>
+                <button type="button" class="ed-tool-btn" data-edtool="stamp_img" id="btnEdInsertImage" title="Inserează o imagine / ștampilă PNG din PC">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                  <small>Imagine</small>
+                </button>
+                <button type="button" class="ed-tool-btn" data-edtool="eraser" title="Click pe orice element desenat pentru a-l șterge">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
+                  <small>Radieră</small>
+                </button>
+              </div>
+            </div>
+
+            <div class="ed-style-strip" id="edStyleStrip" hidden>
+              <div class="ed-swatches" id="edColorSwatches">
+                <button type="button" class="swatch-dot active" data-color="#ef4444" style="background:#ef4444" title="Roșu"></button>
+                <button type="button" class="swatch-dot" data-color="#facc15" style="background:#facc15" title="Galben Marker"></button>
+                <button type="button" class="swatch-dot" data-color="#6366f1" style="background:#6366f1" title="Indigo"></button>
+                <button type="button" class="swatch-dot" data-color="#10b981" style="background:#10b981" title="Verde"></button>
+                <button type="button" class="swatch-dot" data-color="#0ea5e9" style="background:#0ea5e9" title="Albastru"></button>
+                <button type="button" class="swatch-dot" data-color="#0f172a" style="background:#0f172a" title="Negru Cerneală"></button>
+                <input type="color" id="edCustomColor" value="#ef4444" title="Altă culoare" />
+              </div>
+
+              <div class="ed-size-ctrl">
+                <span id="edSizeTitle">Grosime:</span>
+                <input type="range" class="pro-range" id="edSizeSlider" min="1" max="28" step="1" value="3" style="width:92px" />
+                <strong id="edSizeVal">3 px</strong>
+              </div>
+
+              <div class="btn-group" id="edTextFormatBtns">
+                <button type="button" class="mini-btn ghost" id="btnEdBold" title="Text Îngroșat (Bold)"><b>B</b></button>
+                <button type="button" class="mini-btn ghost" id="btnEdItalic" title="Text Înclinat (Italic)"><i>I</i></button>
+                <select id="edQuickStampSelect" class="compact-sel" title="Plasează ștampilă rapidă">
+                  <option value="">+ Ștampilă Rapidă...</option>
+                  <option value="APROBAT|#10b981">APROBAT (Verde)</option>
+                  <option value="SEMNAT|#6366f1">SEMNAT (Indigo)</option>
+                  <option value="CONFIDENȚIAL|#ef4444">CONFIDENȚIAL (Roșu)</option>
+                  <option value="COPIE CONFORMĂ|#0ea5e9">COPIE CONFORMĂ (Albastru)</option>
+                </select>
+              </div>
+
+              <div class="ed-right-actions">
+                <span class="ed-hint-text" id="edToolHint">Selectează text cu mouse-ul pe pagină</span>
+                <button type="button" class="icon-btn" id="btnEdUndo" title="Anulează ultima acțiune (Ctrl+Z)">↶</button>
+                <button type="button" class="icon-btn" id="btnEdRedo" title="Refă acțiunea (Ctrl+Y)">↷</button>
+                <button type="button" class="mini-btn ghost" id="btnEdClearPage" title="Șterge modificările de pe pagina curentă">Curăță Pag.</button>
+                <input type="text" class="compact-inp" id="edOutName" placeholder="Nume PDF salvat..." />
+                <button type="button" class="bar-btn accent-grad" id="btnEdSavePdf">Salvează PDF</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="editor-stage-grid">
+            <!-- Left Mini Page Thumbnails -->
+            <div class="bento-card ed-thumbs-panel" id="edThumbsPanel" hidden>
+              <div class="ed-thumbs-scroll" id="edThumbsList"></div>
+            </div>
+
+            <!-- Main Interactive Page Viewport -->
+            <div class="bento-card ed-viewport" id="edViewport">
+              <div class="empty-stage hero-3d-wrap" id="edEmptyState">
+                <div class="hero-3d-scene tilt-3d">
+                  <div class="doc-card-back"></div>
+                  <div class="doc-card-mid"></div>
+                  <div class="doc-card-front">
+                    <div class="dcf-header"></div>
+                    <div class="dcf-line w80"></div>
+                    <div class="dcf-line w60 hl"></div>
+                    <div class="dcf-line w90"></div>
+                    <div class="dcf-sig">Aura ✍</div>
+                  </div>
+                  <span class="floating-sticker st-top-left">✨ STICKERE 3D</span>
+                  <span class="floating-sticker st-top-right">🖍 MARKER &amp; DESEN</span>
+                  <span class="floating-sticker st-bot-left">🟨 POST-IT</span>
+                  <span class="floating-sticker st-bot-right">✍ SEMNĂTURĂ</span>
+                </div>
+                <h2>Editor PDF 3D Interactiv</h2>
+                <p>Selectează sau modifică textul existent, desenează liber, lipește <strong>Stickere 3D, Insigne &amp; Post-it-uri</strong>, evidențiază cu Marker sau aplică semnătura electronică.</p>
+                <button type="button" class="glass-cta cta-3d" id="btnEdEmptyPick">Deschide un PDF în Studio</button>
+              </div>
+
+              <div class="ed-page-stage" id="edPageStage" hidden>
+                <img id="edBaseImg" src="" alt="Pagină PDF" draggable="false" />
+                <canvas id="edDrawCanvas"></canvas>
+                <div class="ed-text-select-layer" id="edTextSelectLayer"></div>
+                <div class="ed-objects-layer" id="edObjectsLayer"></div>
+
+                <!-- Floating Text Selection Action Pill -->
+                <div class="ed-selection-menu" id="edSelectionMenu" hidden>
+                  <button type="button" data-selact="copy">Copiază</button>
+                  <button type="button" data-selact="highlight">Highlight</button>
+                  <button type="button" data-selact="underline">Subliniază</button>
+                  <button type="button" data-selact="strikeout">Taie</button>
+                  <button type="button" data-selact="redact" class="danger-txt">Redactează</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-pane 1A: ORGANIZE PAGES -->
+        <div class="subpane" id="studioPaneOrganize" hidden>
+          <div class="bento-card studio-toolbar-card">
+            <div class="toolbar-left">
+              <button type="button" class="bar-btn primary" id="btnOrgPickPdf">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+                </svg>
+                <span>Deschide PDF</span>
+              </button>
+              <div class="doc-meta-chip" id="orgDocMeta" hidden>
+                <strong id="orgDocName">document.pdf</strong>
+                <span id="orgDocStats">0 pagini • 0 KB</span>
+              </div>
+            </div>
+
+            <div class="toolbar-right" id="orgActionBar" hidden>
+              <button type="button" class="mini-btn primary-accent" id="btnOrgOpenEditor" title="Trimite documentul în Editorul PDF pentru desen, selecție text și semnătură">Editează în PDF</button>
+              <button type="button" class="mini-btn ghost" id="btnOrgSelectAll">Selectează Tot</button>
+              <button type="button" class="mini-btn ghost" id="btnOrgRotateAll" title="Rotește toate paginile cu 90°">Rotește Tot 90°</button>
+              <button type="button" class="mini-btn ghost" id="btnOrgReverse" title="Inversează ordinea paginilor">Inversează</button>
+              <button type="button" class="mini-btn ghost" id="btnOrgExtractSel" hidden>Extrage Selecția</button>
+              <button type="button" class="mini-btn ghost" id="btnOrgReset">Resetează</button>
+              <input type="text" class="compact-inp" id="orgOutName" placeholder="Nume fișier salvat..." />
+              <button type="button" class="bar-btn accent-grad" id="btnOrgSave">Salvează PDF</button>
+            </div>
+          </div>
+
+          <div class="bento-card studio-canvas-card">
+            <div class="empty-stage hero-3d-wrap" id="orgEmptyState">
+              <div class="hero-3d-scene tilt-3d">
+                <div class="doc-card-back"></div>
+                <div class="doc-card-mid"></div>
+                <div class="doc-card-front">
+                  <div class="dcf-grid-mini"><span>1</span><span>2</span><span>3</span><span>4</span></div>
+                </div>
+                <span class="floating-sticker st-top-left">🔀 DRAG &amp; DROP</span>
+                <span class="floating-sticker st-bot-right">↻ ROTIRE 90°</span>
+              </div>
+              <h2>Organizator Vizual de Pagini PDF</h2>
+              <p>Trage un PDF oriunde în fereastră sau alege-l din PC. Poți reordona paginile cu drag &amp; drop, roti, duplica, șterge sau extrage doar paginile dorite.</p>
+              <button type="button" class="glass-cta cta-3d" id="btnOrgEmptyPick">Alege PDF din PC</button>
+            </div>
+
+            <div class="pages-grid" id="orgPagesGrid" hidden></div>
+          </div>
+        </div>
+
+        <!-- Sub-pane 1B: MERGE PDFs -->
+        <div class="subpane" id="studioPaneMerge" hidden>
+          <div class="bento-two-col">
+            <div class="bento-card flex-col-card">
+              <div class="card-head-row">
+                <div>
+                  <h3>Fișiere de Unit (în ordine)</h3>
+                  <p class="muted-sub">Trage cardurile sau folosește săgețile pentru a stabili ordinea finală</p>
+                </div>
+                <div class="btn-group">
+                  <button type="button" class="bar-btn primary" id="btnMergeAddPdfs">+ Adaugă PDF-uri</button>
+                  <button type="button" class="mini-btn ghost" id="btnMergeClear">Golește</button>
+                </div>
+              </div>
+
+              <div class="merge-list" id="mergeFilesList">
+                <div class="conv-flow-3d" data-pickbtn="btnMergeAddPdfs">
+                  <div class="cf-visual-row tilt-3d">
+                    <div class="cf-tile-3d is-pdf rot-l">
+                      <span class="cf-corner"></span>
+                      <strong>PDF 1</strong>
+                      <small>+ PDF 2</small>
+                    </div>
+                    <div class="cf-bridge">
+                      <span class="cf-pill">MERGE UNIRE</span>
+                      <div class="cf-arrows"><span>›</span><span>›</span><span>›</span></div>
+                    </div>
+                    <div class="cf-tile-3d is-zip rot-r">
+                      <span class="cf-corner"></span>
+                      <strong>PDF</strong>
+                      <small>COMPLET</small>
+                    </div>
+                  </div>
+                  <h4>Combină Mai Multe PDF-uri într-un Singur Document</h4>
+                  <p>Apasă aici pentru a selecta 2 sau mai multe fișiere PDF din PC</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="bento-card side-config-card">
+              <div class="eyebrow">CONFIGURARE MERGE</div>
+              <h3>Document Final</h3>
+
+              <div class="stat-grid-2">
+                <div class="mini-stat-box">
+                  <span>Fișiere</span>
+                  <strong id="mergeStatFiles">0</strong>
+                </div>
+                <div class="mini-stat-box">
+                  <span>Total Pagini</span>
+                  <strong id="mergeStatPages">0</strong>
+                </div>
+              </div>
+
+              <div class="inp-cell">
+                <label for="mergeOutName">Nume PDF rezultat</label>
+                <input type="text" id="mergeOutName" value="Document Unit" placeholder="ex: Contract_Complet" />
+              </div>
+
+              <button type="button" class="master-cta-btn" id="btnMergeRun">
+                <span>Unește PDF-urile</span>
+              </button>
+
+              <div class="result-banner" id="mergeResultBox" hidden></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-pane 1C: SPLIT PDF -->
+        <div class="subpane" id="studioPaneSplit" hidden>
+          <div class="bento-two-col">
+            <div class="bento-card flex-col-card">
+              <div class="card-head-row">
+                <div>
+                  <h3>PDF Sursă pentru Împărțire</h3>
+                  <p class="muted-sub" id="splitSourceSub">Alege un PDF (sau folosește documentul încărcat în Organizator)</p>
+                </div>
+                <button type="button" class="bar-btn primary" id="btnSplitPickPdf">Alege PDF</button>
+              </div>
+
+              <div class="split-preview-area" id="splitPreviewArea">
+                <div class="conv-flow-3d" data-pickbtn="btnSplitPickPdf">
+                  <div class="cf-visual-row tilt-3d">
+                    <div class="cf-tile-3d is-pdf rot-l">
+                      <span class="cf-corner"></span>
+                      <strong>PDF</strong>
+                      <small>SURSĂ</small>
+                    </div>
+                    <div class="cf-bridge">
+                      <span class="cf-pill">SPLIT PAGINI</span>
+                      <div class="cf-arrows"><span>›</span><span>›</span><span>›</span></div>
+                    </div>
+                    <div class="cf-tile-3d is-ppt rot-r">
+                      <span class="cf-corner"></span>
+                      <strong>1..N</strong>
+                      <small>PĂRȚI PDF</small>
+                    </div>
+                  </div>
+                  <h4>Împarte sau Extrage Intervale dintr-un PDF</h4>
+                  <p>Apasă aici pentru a alege documentul pe care vrei să-l împarți</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="bento-card side-config-card">
+              <div class="eyebrow">MOD ÎMPĂRȚIRE</div>
+              <h3>Reguli Split</h3>
+
+              <div class="choice-stack" id="splitModeChoices">
+                <label class="choice-card active">
+                  <input type="radio" name="splitMode" value="ranges" checked />
+                  <div>
+                    <strong>Pe intervale separate</strong>
+                    <small>Fiecare grup devine un PDF separat (ex: <code>1-3, 4-6, 8</code>)</small>
+                  </div>
+                </label>
+                <label class="choice-card">
+                  <input type="radio" name="splitMode" value="extract_one" />
+                  <div>
+                    <strong>Extrage într-un singur PDF</strong>
+                    <small>Toate paginile alese într-un singur fișier (ex: <code>1, 3-5</code>)</small>
+                  </div>
+                </label>
+                <label class="choice-card">
+                  <input type="radio" name="splitMode" value="every_n" />
+                  <div>
+                    <strong>La fiecare N pagini</strong>
+                    <small>Împarte egal în tranșe fixe (ex: câte 2 pagini)</small>
+                  </div>
+                </label>
+                <label class="choice-card">
+                  <input type="radio" name="splitMode" value="all_single" />
+                  <div>
+                    <strong>Fiecare pagină separat</strong>
+                    <small>Generează câte un PDF pentru fiecare pagină</small>
+                  </div>
+                </label>
+              </div>
+
+              <div class="inp-cell" id="splitRangesCell">
+                <label for="splitRangesInput">Intervale pagini</label>
+                <input type="text" id="splitRangesInput" placeholder="ex: 1-3, 4-6, 8" />
+              </div>
+
+              <div class="inp-cell" id="splitEveryNCell" hidden>
+                <label for="splitEveryNInput">Pagini per fișier (N)</label>
+                <input type="number" id="splitEveryNInput" min="1" max="500" value="2" />
+              </div>
+
+              <div class="inp-cell">
+                <label for="splitPrefixInput">Prefix nume fișiere (opțional)</label>
+                <input type="text" id="splitPrefixInput" placeholder="Implicit: numele PDF-ului" />
+              </div>
+
+              <label class="sw-item">
+                <input type="checkbox" id="chkSplitZip" />
+                <span class="sw-slider"></span>
+                <span>Arhivează rezultatele într-un singur <strong>.ZIP</strong></span>
+              </label>
+
+              <button type="button" class="master-cta-btn" id="btnSplitRun">
+                <span>Împarte PDF-ul</span>
+              </button>
+
+              <div class="result-banner" id="splitResultBox" hidden></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: COMPRESSION & CONVERSIONS ==================== -->
+      <section class="view-pane" id="viewConvert" hidden>
+        <header class="view-header">
+          <div class="vh-title-cluster">
+            <div class="vh-row">
+              <h1>Compresie &amp; Conversii</h1>
+              <span class="sticker-chip orange rot-neg">📊 PPTX ↔ PDF</span>
+              <span class="sticker-chip emerald rot-pos">⚡ -90% SIZE</span>
+            </div>
+            <p>Reduce dimensiunea PDF-urilor și convertește între PDF, PowerPoint (.pptx), Word (.docx), Imagini și Text</p>
+          </div>
+          <div class="segmented-tabs pro-dock-tabs conv-dock-tabs" id="convertSubTabs">
+            <button type="button" class="seg-tab active" data-convtab="compress">
+              <span class="fmt-badge fmt-zip">⚡</span>
+              <span>Compresie PDF</span>
+            </button>
+            <button type="button" class="seg-tab" data-convtab="pdf2pptx">
+              <span class="fmt-pair">
+                <span class="fmt-badge fmt-pdf">PDF</span>
+                <svg class="fmt-arr" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+                <span class="fmt-badge fmt-ppt">PPT</span>
+              </span>
+              <span>PowerPoint</span>
+            </button>
+            <button type="button" class="seg-tab" data-convtab="pptx2pdf">
+              <span class="fmt-pair">
+                <span class="fmt-badge fmt-ppt">PPT</span>
+                <svg class="fmt-arr" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+                <span class="fmt-badge fmt-pdf">PDF</span>
+              </span>
+              <span>în PDF</span>
+            </button>
+            <button type="button" class="seg-tab" data-convtab="pdf2img">
+              <span class="fmt-pair">
+                <span class="fmt-badge fmt-pdf">PDF</span>
+                <svg class="fmt-arr" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+                <span class="fmt-badge fmt-img">IMG</span>
+              </span>
+              <span>Imagini</span>
+            </button>
+            <button type="button" class="seg-tab" data-convtab="img2pdf">
+              <span class="fmt-pair">
+                <span class="fmt-badge fmt-img">IMG</span>
+                <svg class="fmt-arr" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+                <span class="fmt-badge fmt-pdf">PDF</span>
+              </span>
+              <span>în PDF</span>
+            </button>
+            <button type="button" class="seg-tab" data-convtab="pdf2word">
+              <span class="fmt-pair">
+                <span class="fmt-badge fmt-pdf">PDF</span>
+                <svg class="fmt-arr" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+                <span class="fmt-badge fmt-doc">DOC</span>
+              </span>
+              <span>Word / TXT</span>
+            </button>
+            <button type="button" class="seg-tab" data-convtab="word2pdf">
+              <span class="fmt-pair">
+                <span class="fmt-badge fmt-doc">DOC</span>
+                <svg class="fmt-arr" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+                <span class="fmt-badge fmt-pdf">PDF</span>
+              </span>
+              <span>în PDF</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- 2A: COMPRESS PDF -->
+        <div class="subpane active" id="convPaneCompress">
+          <div class="bento-two-col">
+            <div class="bento-card flex-col-card">
+              <div class="card-head-row">
+                <div>
+                  <h3>PDF pentru Compresie</h3>
+                  <p class="muted-sub">Re-comprimă inteligent imaginile mari și curăță obiectele redundante</p>
+                </div>
+                <button type="button" class="bar-btn primary" id="btnCompPickPdf">Alege PDF</button>
+              </div>
+              <div class="file-hero-card" id="compFileHero">
+                <div class="conv-flow-3d" data-pickbtn="btnCompPickPdf">
+                  <div class="cf-visual-row tilt-3d">
+                    <div class="cf-tile-3d is-pdf rot-l">
+                      <span class="cf-corner"></span>
+                      <strong>PDF</strong>
+                      <small>MARE</small>
+                    </div>
+                    <div class="cf-bridge">
+                      <span class="cf-pill">SMART COMPRESS</span>
+                      <div class="cf-arrows"><span>›</span><span>›</span><span>›</span></div>
+                    </div>
+                    <div class="cf-tile-3d is-zip rot-r">
+                      <span class="cf-corner"></span>
+                      <strong>PDF</strong>
+                      <small>-85% MIC</small>
+                    </div>
+                  </div>
+                  <h4>Apasă aici sau trage un PDF pentru Compresie</h4>
+                  <p>Optimizează imaginile și structura internă fără pierdere vizibilă de calitate</p>
+                </div>
+              </div>
+              <div class="compress-compare-card" id="compResultCompare" hidden></div>
+            </div>
+
+            <div class="bento-card side-config-card">
+              <div class="eyebrow">NIVEL COMPRESIE</div>
+              <h3>Alege Profilul</h3>
+
+              <div class="choice-stack" id="compLevelChoices">
+                <label class="choice-card">
+                  <input type="radio" name="compLevel" value="smart" />
+                  <div>
+                    <strong>Smart (Calitate Maximă)</strong>
+                    <small>Compactare lossless + optimizare blândă (ideal pentru print)</small>
+                  </div>
+                </label>
+                <label class="choice-card active">
+                  <input type="radio" name="compLevel" value="balanced" checked />
+                  <div>
+                    <strong>Echilibrat (Recomandat)</strong>
+                    <small>Reducere excelentă de dimensiune păstrând claritatea</small>
+                  </div>
+                </label>
+                <label class="choice-card">
+                  <input type="radio" name="compLevel" value="extreme" />
+                  <div>
+                    <strong>Extrem (Dimensiune Minimă)</strong>
+                    <small>Ideal pentru trimitere rapidă pe email, WhatsApp sau portaluri</small>
+                  </div>
+                </label>
+              </div>
+
+              <div class="inp-cell">
+                <label for="compOutName">Nume fișier rezultat (opțional)</label>
+                <input type="text" id="compOutName" placeholder="Implicit: Nume (Comprimat).pdf" />
+              </div>
+
+              <button type="button" class="master-cta-btn" id="btnCompRun">
+                <span>Comprimă PDF</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2B: PDF -> IMAGES -->
+        <div class="subpane" id="convPanePdf2Img" hidden>
+          <div class="bento-two-col">
+            <div class="bento-card flex-col-card">
+              <div class="card-head-row">
+                <div>
+                  <h3>PDF → Imagini HD</h3>
+                  <p class="muted-sub">Exportă fiecare pagină a documentului ca PNG, JPG sau WebP</p>
+                </div>
+                <button type="button" class="bar-btn primary" id="btnP2iPickPdf">Alege PDF</button>
+              </div>
+              <div class="file-hero-card" id="p2iFileHero">
+                <div class="conv-flow-3d" data-pickbtn="btnP2iPickPdf">
+                  <div class="cf-visual-row tilt-3d">
+                    <div class="cf-tile-3d is-pdf rot-l">
+                      <span class="cf-corner"></span>
+                      <strong>PDF</strong>
+                      <small>PAGINI</small>
+                    </div>
+                    <div class="cf-bridge">
+                      <span class="cf-pill">300 DPI HD</span>
+                      <div class="cf-arrows"><span>›</span><span>›</span><span>›</span></div>
+                    </div>
+                    <div class="cf-tile-3d is-img rot-r">
+                      <span class="cf-corner"></span>
+                      <strong>PNG</strong>
+                      <small>JPG • WEBP</small>
+                    </div>
+                  </div>
+                  <h4>Transformă Paginile PDF în Imagini HD</h4>
+                  <p>Apasă aici pentru a alege un PDF sau trage-l direct în fereastră</p>
+                </div>
+              </div>
+              <div class="result-banner" id="p2iResultBox" hidden></div>
+            </div>
+
+            <div class="bento-card side-config-card">
+              <div class="eyebrow">EXPORT IMAGINI</div>
+              <h3>Setări Calitate</h3>
+
+              <div class="inp-cell">
+                <label for="p2iFormatSel">Format Imagine</label>
+                <select id="p2iFormatSel">
+                  <option value="png">PNG (Lossless — text ultra-clar)</option>
+                  <option value="jpg">JPG (Compact — ideal pentru poze)</option>
+                  <option value="webp">WebP (Modern — mic și clar)</option>
+                </select>
+              </div>
+
+              <div class="inp-cell">
+                <label for="p2iDpiSel">Rezoluție (DPI)</label>
+                <select id="p2iDpiSel">
+                  <option value="100">100 DPI (Rapid / Web)</option>
+                  <option value="150" selected>150 DPI (Standard — Recomandat)</option>
+                  <option value="200">200 DPI (Înaltă)</option>
+                  <option value="300">300 DPI (Calitate Print)</option>
+                </select>
+              </div>
+
+              <div class="inp-cell">
+                <label for="p2iRangesInp">Pagini (opțional — gol = toate)</label>
+                <input type="text" id="p2iRangesInp" placeholder="ex: 1-5, 8 (sau lasă gol pentru toate)" />
+              </div>
+
+              <label class="sw-item">
+                <input type="checkbox" id="chkP2iZip" checked />
+                <span class="sw-slider"></span>
+                <span>Împachetează imaginile într-un <strong>.ZIP</strong></span>
+              </label>
+
+              <button type="button" class="master-cta-btn" id="btnP2iRun">
+                <span>Exportă ca Imagini</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2C: IMAGES -> PDF -->
+        <div class="subpane" id="convPaneImg2Pdf" hidden>
+          <div class="bento-two-col">
+            <div class="bento-card flex-col-card">
+              <div class="card-head-row">
+                <div>
+                  <h3>Imagini de Inclus în PDF</h3>
+                  <p class="muted-sub">Reordonează cu drag &amp; drop sau săgeți; orientarea EXIF se corectează automat</p>
+                </div>
+                <div class="btn-group">
+                  <button type="button" class="bar-btn primary" id="btnI2pAddImgs">+ Adaugă Imagini</button>
+                  <button type="button" class="mini-btn ghost" id="btnI2pClear">Golește</button>
+                </div>
+              </div>
+              <div class="img2pdf-grid" id="i2pGrid">
+                <div class="conv-flow-3d" data-pickbtn="btnI2pAddImgs" style="grid-column:1/-1">
+                  <div class="cf-visual-row tilt-3d">
+                    <div class="cf-tile-3d is-img rot-l">
+                      <span class="cf-corner"></span>
+                      <strong>IMG</strong>
+                      <small>PNG • JPG</small>
+                    </div>
+                    <div class="cf-bridge">
+                      <span class="cf-pill">ALBUM A4 / AUTO</span>
+                      <div class="cf-arrows"><span>›</span><span>›</span><span>›</span></div>
+                    </div>
+                    <div class="cf-tile-3d is-pdf rot-r">
+                      <span class="cf-corner"></span>
+                      <strong>PDF</strong>
+                      <small>MULTI-PAG</small>
+                    </div>
+                  </div>
+                  <h4>Transformă Fotografii &amp; Scanări în PDF</h4>
+                  <p>Apasă aici pentru a selecta una sau mai multe imagini (PNG, JPG, WebP, BMP)</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="bento-card side-config-card">
+              <div class="eyebrow">LAYOUT PAGINĂ</div>
+              <h3>Configurare PDF</h3>
+
+              <div class="inp-cell">
+                <label for="i2pPageSizeSel">Dimensiune Pagină</label>
+                <select id="i2pPageSizeSel">
+                  <option value="a4_portrait" selected>A4 Portret (Standard)</option>
+                  <option value="a4_landscape">A4 Peisaj (Landscape)</option>
+                  <option value="letter">US Letter</option>
+                  <option value="original">Dimensiune Originală Imagine</option>
+                </select>
+              </div>
+
+              <div class="inp-cell">
+                <label>Margini Pagină: <strong id="i2pMarginVal">10 mm</strong></label>
+                <input type="range" class="pro-range" id="i2pMarginSlider" min="0" max="30" step="2" value="10" />
+              </div>
+
+              <div class="inp-cell">
+                <label for="i2pOutName">Nume PDF rezultat</label>
+                <input type="text" id="i2pOutName" value="Imagini in PDF" placeholder="ex: Facturi_Scanate" />
+              </div>
+
+              <button type="button" class="master-cta-btn" id="btnI2pRun">
+                <span>Generează PDF</span>
+              </button>
+
+              <div class="result-banner" id="i2pResultBox" hidden></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2D: PDF -> WORD / TXT / MD -->
+        <div class="subpane" id="convPanePdf2Word" hidden>
+          <div class="bento-two-col">
+            <div class="bento-card flex-col-card">
+              <div class="card-head-row">
+                <div>
+                  <h3>PDF → Word (.docx), Text &amp; Markdown</h3>
+                  <p class="muted-sub">Transformă PDF-uri cu text nativ în documente editabile Word, TXT sau Markdown</p>
+                </div>
+                <button type="button" class="bar-btn primary" id="btnP2wPickPdf">Alege PDF</button>
+              </div>
+              <div class="file-hero-card" id="p2wFileHero">
+                <div class="conv-flow-3d" data-pickbtn="btnP2wPickPdf">
+                  <div class="cf-visual-row tilt-3d">
+                    <div class="cf-tile-3d is-pdf rot-l">
+                      <span class="cf-corner"></span>
+                      <strong>PDF</strong>
+                      <small>DOCUMENT</small>
+                    </div>
+                    <div class="cf-bridge">
+                      <span class="cf-pill">LAYOUT + TABELE</span>
+                      <div class="cf-arrows"><span>›</span><span>›</span><span>›</span></div>
+                    </div>
+                    <div class="cf-tile-3d is-doc rot-r">
+                      <span class="cf-corner"></span>
+                      <strong>DOCX</strong>
+                      <small>WORD • TXT</small>
+                    </div>
+                  </div>
+                  <h4>Convertește PDF în Document Word Editabil</h4>
+                  <p>Apasă pentru a selecta un PDF sau trage-l oriunde în aplicație</p>
+                </div>
+              </div>
+              <div class="result-banner" id="p2wResultBox" hidden></div>
+              <pre class="text-preview-box" id="p2wTextPreview" hidden></pre>
+            </div>
+
+            <div class="bento-card side-config-card">
+              <div class="eyebrow">FORMAT EXPORT</div>
+              <h3>Alege Formatul</h3>
+
+              <div class="choice-stack" id="p2wFormatChoices">
+                <label class="choice-card active">
+                  <input type="radio" name="p2wFmt" value="docx" checked />
+                  <div>
+                    <strong>Microsoft Word (.docx)</strong>
+                    <small>Păstrează paragrafele, tabelele și imaginile (editabil)</small>
+                  </div>
+                </label>
+                <label class="choice-card">
+                  <input type="radio" name="p2wFmt" value="txt" />
+                  <div>
+                    <strong>Text Simplu (.txt)</strong>
+                    <small>Extragere instantanee, curată, cu separare pe pagini</small>
+                  </div>
+                </label>
+                <label class="choice-card">
+                  <input type="radio" name="p2wFmt" value="md" />
+                  <div>
+                    <strong>Markdown (.md)</strong>
+                    <small>Formatat curat pentru notițe, Notion sau GitHub</small>
+                  </div>
+                </label>
+              </div>
+
+              <div class="inp-cell">
+                <label for="p2wOutName">Nume fișier (opțional)</label>
+                <input type="text" id="p2wOutName" placeholder="Implicit: numele PDF-ului" />
+              </div>
+
+              <button type="button" class="master-cta-btn" id="btnP2wRun">
+                <span>Convertește Documentul</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2E: WORD -> PDF -->
+        <div class="subpane" id="convPaneWord2Pdf" hidden>
+          <div class="bento-two-col">
+            <div class="bento-card flex-col-card">
+              <div class="card-head-row">
+                <div>
+                  <h3>Word (.docx) → PDF Offline</h3>
+                  <p class="muted-sub">Nu necesită Microsoft Word instalat — păstrează titluri, tabele, imagini și diacritice românești</p>
+                </div>
+                <button type="button" class="bar-btn primary" id="btnW2pPickDocx">Alege .docx</button>
+              </div>
+              <div class="file-hero-card" id="w2pFileHero">
+                <div class="conv-flow-3d" data-pickbtn="btnW2pPickDocx">
+                  <div class="cf-visual-row tilt-3d">
+                    <div class="cf-tile-3d is-doc rot-l">
+                      <span class="cf-corner"></span>
+                      <strong>DOCX</strong>
+                      <small>WORD</small>
+                    </div>
+                    <div class="cf-bridge">
+                      <span class="cf-pill">100% OFFLINE</span>
+                      <div class="cf-arrows"><span>›</span><span>›</span><span>›</span></div>
+                    </div>
+                    <div class="cf-tile-3d is-pdf rot-r">
+                      <span class="cf-corner"></span>
+                      <strong>PDF</strong>
+                      <small>VECTORIAL</small>
+                    </div>
+                  </div>
+                  <h4>Convertește Word (.docx) în PDF</h4>
+                  <p>Fără Microsoft Office necesar — păstrează tabelele, imaginile și diacriticele RO</p>
+                </div>
+              </div>
+              <div class="result-banner" id="w2pResultBox" hidden></div>
+            </div>
+
+            <div class="bento-card side-config-card">
+              <div class="eyebrow">MOTOR CONVERSIE OFFLINE</div>
+              <h3>Setări Export</h3>
+              <p class="muted-sub" style="line-height:1.55">Folosește motorul intern <strong>python-docx + PyMuPDF Story</strong> cu fonturile sistemului Windows pentru suport complet de diacritice (<code>ă, â, î, ș, ț</code>).</p>
+
+              <div class="inp-cell">
+                <label for="w2pOutName">Nume PDF rezultat (opțional)</label>
+                <input type="text" id="w2pOutName" placeholder="Implicit: numele fișierului Word" />
+              </div>
+
+              <button type="button" class="master-cta-btn" id="btnW2pRun">
+                <span>Convertește în PDF</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2F: PDF -> POWERPOINT (.PPTX) -->
+        <div class="subpane" id="convPanePdf2Pptx" hidden>
+          <div class="bento-two-col">
+            <div class="bento-card flex-col-card">
+              <div class="card-head-row">
+                <div>
+                  <h3>PDF → PowerPoint (.pptx)</h3>
+                  <p class="muted-sub">Transformă orice PDF într-o prezentare PowerPoint cu casete de text editabile sau slide-uri HD</p>
+                </div>
+                <button type="button" class="bar-btn primary" id="btnP2pptPickPdf">Alege PDF</button>
+              </div>
+              <div class="file-hero-card" id="p2pptFileHero">
+                <div class="conv-flow-3d" data-pickbtn="btnP2pptPickPdf">
+                  <div class="cf-visual-row tilt-3d">
+                    <div class="cf-tile-3d is-pdf rot-l">
+                      <span class="cf-corner"></span>
+                      <strong>PDF</strong>
+                      <small>SURSĂ</small>
+                    </div>
+                    <div class="cf-bridge">
+                      <span class="cf-pill">SLIDE-URI EDITABILE</span>
+                      <div class="cf-arrows"><span>›</span><span>›</span><span>›</span></div>
+                    </div>
+                    <div class="cf-tile-3d is-ppt rot-r">
+                      <span class="cf-corner"></span>
+                      <strong>PPTX</strong>
+                      <small>POWERPOINT</small>
+                    </div>
+                  </div>
+                  <h4>Transformă PDF în Prezentare PowerPoint (.pptx)</h4>
+                  <p>Apasă aici pentru a alege un PDF — generează TextBox-uri editabile + grafică curată</p>
+                </div>
+              </div>
+              <div class="result-banner" id="p2pptResultBox" hidden></div>
+            </div>
+
+            <div class="bento-card side-config-card">
+              <div class="eyebrow">MOD CONVERSIE POWERPOINT</div>
+              <h3>Tip Slide-uri</h3>
+
+              <div class="choice-stack" id="p2pptModeChoices">
+                <label class="choice-card active">
+                  <input type="radio" name="p2pptMode" value="editable" checked />
+                  <div>
+                    <strong>Prezentare Editabilă (Recomandat)</strong>
+                    <small>Extrage textele ca TextBox-uri editabile în PowerPoint (font, culoare, poziție) și păstrează imaginile/grafica de fundal fără dubluri</small>
+                  </div>
+                </label>
+                <label class="choice-card">
+                  <input type="radio" name="p2pptMode" value="visual" />
+                  <div>
+                    <strong>Slide-uri Vizuale HD (Fidelitate 100%)</strong>
+                    <small>Fiecare pagină devine un slide HD identic vizual cu PDF-ul original</small>
+                  </div>
+                </label>
+              </div>
+
+              <div class="inp-cell">
+                <label for="p2pptDpiSel">Calitate Grafică / Fundal (DPI)</label>
+                <select id="p2pptDpiSel">
+                  <option value="150">150 DPI (Rapid &amp; Compact)</option>
+                  <option value="180" selected>180 DPI (Echilibrat — Recomandat)</option>
+                  <option value="240">240 DPI (Ultra HD)</option>
+                </select>
+              </div>
+
+              <div class="inp-cell">
+                <label for="p2pptOutName">Nume prezentare rezultat (opțional)</label>
+                <input type="text" id="p2pptOutName" placeholder="Implicit: numele PDF-ului.pptx" />
+              </div>
+
+              <button type="button" class="master-cta-btn" id="btnP2pptRun">
+                <span>Convertește în PowerPoint (.pptx)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2G: POWERPOINT (.PPTX) -> PDF -->
+        <div class="subpane" id="convPanePptx2Pdf" hidden>
+          <div class="bento-two-col">
+            <div class="bento-card flex-col-card">
+              <div class="card-head-row">
+                <div>
+                  <h3>PowerPoint (.pptx) → PDF Offline</h3>
+                  <p class="muted-sub">Convertește prezentările PowerPoint în PDF fără să ai nevoie de Microsoft Office instalat</p>
+                </div>
+                <button type="button" class="bar-btn primary" id="btnPpt2pPickPptx">Alege .pptx</button>
+              </div>
+              <div class="file-hero-card" id="ppt2pFileHero">
+                <div class="conv-flow-3d" data-pickbtn="btnPpt2pPickPptx">
+                  <div class="cf-visual-row tilt-3d">
+                    <div class="cf-tile-3d is-ppt rot-l">
+                      <span class="cf-corner"></span>
+                      <strong>PPTX</strong>
+                      <small>SLIDES</small>
+                    </div>
+                    <div class="cf-bridge">
+                      <span class="cf-pill">100% OFFLINE</span>
+                      <div class="cf-arrows"><span>›</span><span>›</span><span>›</span></div>
+                    </div>
+                    <div class="cf-tile-3d is-pdf rot-r">
+                      <span class="cf-corner"></span>
+                      <strong>PDF</strong>
+                      <small>GATA DE PRINT</small>
+                    </div>
+                  </div>
+                  <h4>Convertește PowerPoint (.pptx) în PDF</h4>
+                  <p>Apasă aici sau trage fișierul <code>.pptx</code> oriunde în fereastră</p>
+                </div>
+              </div>
+              <div class="result-banner" id="ppt2pResultBox" hidden></div>
+            </div>
+
+            <div class="bento-card side-config-card">
+              <div class="eyebrow">MOTOR SLIDES OFFLINE</div>
+              <h3>Setări Export PDF</h3>
+              <p class="muted-sub" style="line-height:1.55">Păstrează formatul widescreen/4:3 al slide-urilor, culorile de fundal, imaginile, tabelele, formele și diacriticele românești (<code>ă, â, î, ș, ț</code>).</p>
+
+              <div class="inp-cell">
+                <label for="ppt2pOutName">Nume PDF rezultat (opțional)</label>
+                <input type="text" id="ppt2pOutName" placeholder="Implicit: numele prezentării.pdf" />
+              </div>
+
+              <button type="button" class="master-cta-btn" id="btnPpt2pRun">
+                <span>Convertește în PDF</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: LOCAL OFFLINE OCR ==================== -->
+      <section class="view-pane" id="viewOcr" hidden>
+        <header class="view-header">
+          <div class="vh-title-cluster">
+            <div class="vh-row">
+              <h1>OCR Local Offline (AI)</h1>
+              <span class="sticker-chip rot-pos">🤖 AI ROMÂNĂ</span>
+              <span class="sticker-chip cyan rot-neg">📋 CTRL + V</span>
+            </div>
+            <p>Extrage text din poze, screenshot-uri (<code>Ctrl+V</code>) sau PDF-uri scanate — 100% local cu suport pentru limba română</p>
+          </div>
+          <div class="header-pills">
+            <span class="accent-badge" id="ocrEngineBadge">RapidOCR PP-OCRv6 • RO/EN</span>
+          </div>
+        </header>
+
+        <div class="ocr-bento">
+          <!-- Left: Input + Preview + Controls -->
+          <div class="bento-card ocr-left-card">
+            <div class="card-head-row">
+              <h3>Sursă OCR</h3>
+              <div class="btn-group">
+                <button type="button" class="bar-btn primary" id="btnOcrPickFile">Alege Poză / PDF</button>
+                <button type="button" class="mini-btn" id="btnOcrPasteBtn" title="Sau apasă Ctrl+V oriunde în acest tab">Lipește Clipboard</button>
+              </div>
+            </div>
+
+            <div class="ocr-preview-stage" id="ocrPreviewStage">
+              <div class="ocr-empty-drop" id="ocrEmptyDrop">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                  <path d="M4 7V4h3"/><path d="M20 7V4h-3"/><path d="M4 17v3h3"/><path d="M20 17v3h-3"/>
+                  <rect x="7" y="7" width="10" height="10" rx="2"/>
+                </svg>
+                <h4>Încarcă o poză, un PDF scanat sau apasă <code>Ctrl + V</code></h4>
+                <p>Funcționează direct cu screenshot-urile făcute din Windows Snipping Tool (<code>Win + Shift + S</code>)</p>
+              </div>
+              <img id="ocrPreviewImg" src="" alt="Previzualizare OCR" hidden />
+              <div class="ocr-source-pill" id="ocrSourcePill" hidden></div>
+            </div>
+
+            <div class="ocr-controls-grid">
+              <div class="inp-cell">
+                <label for="ocrLangSelect">Profil Limbă Recunoaștere</label>
+                <select id="ocrLangSelect">
+                  <option value="latin" selected>Română &amp; European (ă, â, î, ș, ț + EN/FR/DE/ES)</option>
+                  <option value="en">Engleză (Optim rapid)</option>
+                  <option value="cyrillic">Chirilic (RU / BG / UA)</option>
+                  <option value="multi">Multilingv (CH + EN)</option>
+                </select>
+              </div>
+
+              <div class="inp-cell" id="ocrPdfPagesCell" hidden>
+                <label for="ocrPdfRangeInput">Pagini PDF de scanat (gol = primele 15)</label>
+                <input type="text" id="ocrPdfRangeInput" placeholder="ex: 1-5 sau toate" />
+              </div>
+            </div>
+
+            <div class="ocr-action-row">
+              <button type="button" class="master-cta-btn" id="btnOcrExtract">
+                <span>Extrage Textul (OCR)</span>
+              </button>
+              <button type="button" class="bar-btn subtle" id="btnOcrSearchablePdf" hidden title="Adaugă un strat de text invizibil peste PDF-ul scanat ca să poți face Ctrl+F și Copy">
+                <span>Creează Searchable PDF</span>
+              </button>
+            </div>
+            <div class="result-banner" id="ocrPdfResultBox" hidden></div>
+          </div>
+
+          <!-- Right: Extracted Text Output -->
+          <div class="bento-card ocr-right-card">
+            <div class="card-head-row">
+              <div>
+                <h3>Text Extras</h3>
+                <p class="muted-sub" id="ocrStatsSub">Nicio recunoaștere efectuată încă</p>
+              </div>
+              <div class="btn-group">
+                <button type="button" class="mini-btn" id="btnOcrCopy">Copiază</button>
+                <button type="button" class="mini-btn" id="btnOcrExportTxt">Salvează .TXT</button>
+                <button type="button" class="mini-btn" id="btnOcrExportDocx">Salvează .DOCX</button>
+                <button type="button" class="mini-btn ghost" id="btnOcrClearText">Curăță</button>
+              </div>
+            </div>
+
+            <textarea
+              class="ocr-output-area"
+              id="ocrOutputTextarea"
+              placeholder="Textul recunoscut de motorul AI offline va apărea aici și îl poți edita direct înainte de export..."
+              spellcheck="false"
+            ></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: PDF READER & INSPECTOR ==================== -->
+      <section class="view-pane" id="viewReader" hidden>
+        <div class="reader-layout">
+          <!-- Left: Reader Stage -->
+          <div class="bento-card reader-stage-card">
+            <div class="reader-topbar">
+              <div class="rt-group">
+                <button type="button" class="bar-btn primary" id="btnReaderPickPdf">Deschide PDF</button>
+                <span class="reader-doc-title" id="readerDocTitle">Niciun document deschis</span>
+              </div>
+
+              <div class="rt-group" id="readerNavGroup" hidden>
+                <button type="button" class="icon-btn" id="btnReaderPrev" title="Pagina anterioară (←)">◀</button>
+                <div class="page-jump-wrap">
+                  <input type="number" id="readerPageInput" min="1" value="1" />
+                  <span id="readerPageTotal">/ 1</span>
+                </div>
+                <button type="button" class="icon-btn" id="btnReaderNext" title="Pagina următoare (→)">▶</button>
+
+                <div class="rt-divider"></div>
+
+                <button type="button" class="icon-btn" id="btnReaderZoomOut" title="Micșorează">−</button>
+                <span class="zoom-pct" id="readerZoomVal">100%</span>
+                <button type="button" class="icon-btn" id="btnReaderZoomIn" title="Mărește">+</button>
+                <button type="button" class="mini-btn ghost" id="btnReaderFitWidth" title="Potrivește pe lățime">Fit</button>
+              </div>
+
+              <div class="rt-group" id="readerSearchGroup" hidden>
+                <form class="reader-search-form" id="readerSearchForm">
+                  <input type="text" id="readerSearchInput" placeholder="Caută în PDF..." />
+                  <span class="search-hits-pill" id="readerSearchHits" hidden>0</span>
+                  <button type="submit" class="mini-btn">Caută</button>
+                  <button type="button" class="icon-btn" id="btnReaderSearchNext" hidden title="Următoarea potrivire">↓</button>
+                  <button type="button" class="icon-btn" id="btnReaderSearchClear" hidden title="Șterge căutarea">✕</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="reader-viewport" id="readerViewport">
+              <div class="empty-stage hero-3d-wrap" id="readerEmptyState">
+                <div class="hero-3d-scene tilt-3d">
+                  <div class="doc-card-back"></div>
+                  <div class="doc-card-mid"></div>
+                  <div class="doc-card-front">
+                    <div class="dcf-header"></div>
+                    <div class="dcf-line w90"></div>
+                    <div class="dcf-line w75 hl"></div>
+                    <div class="dcf-line w60"></div>
+                  </div>
+                  <span class="floating-sticker st-top-right">🔍 HIGHLIGHT</span>
+                  <span class="floating-sticker st-bot-left">📊 TABELE .XLSX</span>
+                </div>
+                <h2>PDF Reader &amp; Document Inspector</h2>
+                <p>Deschide un PDF pentru citire rapidă, căutare cu highlight live, extragere imagini/tabele în Excel și editare sau curățare de metadate.</p>
+                <button type="button" class="glass-cta cta-3d" id="btnReaderEmptyPick">Deschide un PDF</button>
+              </div>
+
+              <div class="reader-page-frame" id="readerPageFrame" hidden>
+                <img id="readerPageImg" src="" alt="Pagină PDF" draggable="false" />
+                <div class="ed-text-select-layer reader-selectable" id="readerTextLayer"></div>
+                <div class="reader-highlight-layer" id="readerHighlightLayer"></div>
+              </div>
+            </div>
+
+            <div class="reader-quick-footer" id="readerQuickFooter" hidden>
+              <span class="muted-sub" id="readerFooterInfo">PDF</span>
+              <div class="btn-group">
+                <button type="button" class="mini-btn primary-accent" id="btnReaderSendEditor">Editează PDF (Desen &amp; Text)</button>
+                <button type="button" class="mini-btn ghost" id="btnReaderCopyPageText">Copiază Textul Paginii</button>
+                <button type="button" class="mini-btn ghost" id="btnReaderSendStudio">Trimite în Organizator</button>
+                <button type="button" class="mini-btn ghost" id="btnReaderSendCompress">Comprimă</button>
+                <button type="button" class="mini-btn ghost" id="btnReaderSendOcr">Scanează cu OCR</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Inspector Drawer (Pages / Images / Tables / Metadata) -->
+          <div class="bento-card inspector-card">
+            <div class="inspector-tabs" id="inspectorTabs">
+              <button type="button" class="insp-tab active" data-insptab="pages">📄 Pagini</button>
+              <button type="button" class="insp-tab" data-insptab="images">🖼 Imagini <b id="inspImgCount">0</b></button>
+              <button type="button" class="insp-tab" data-insptab="tables">📊 Tabele <b id="inspTblCount">0</b></button>
+              <button type="button" class="insp-tab" data-insptab="meta">⚙ Metadate</button>
+            </div>
+
+            <!-- Inspector 1: Thumbnails -->
+            <div class="insp-pane active" id="inspPanePages">
+              <div class="reader-thumbs-list" id="readerThumbsList">
+                <div class="empty-box">Miniaturile paginilor apar aici.</div>
+              </div>
+            </div>
+
+            <!-- Inspector 2: Embedded Images -->
+            <div class="insp-pane" id="inspPaneImages" hidden>
+              <div class="insp-pane-head">
+                <span class="muted-sub" id="inspImgSummary">Niciun PDF deschis</span>
+                <button type="button" class="mini-btn primary-accent" id="btnExportAllImages" hidden>Extrage Tot (.ZIP)</button>
+              </div>
+              <div class="insp-images-grid" id="inspImagesGrid">
+                <div class="empty-box" style="grid-column:1/-1">Deschide un PDF pentru a inspecta imaginile încorporate.</div>
+              </div>
+            </div>
+
+            <!-- Inspector 3: Structured Tables -->
+            <div class="insp-pane" id="inspPaneTables" hidden>
+              <div class="insp-pane-head">
+                <button type="button" class="mini-btn primary-accent" id="btnDetectTables">Scanează Tabele</button>
+                <div class="btn-group" id="tablesExportBtns" hidden>
+                  <button type="button" class="mini-btn" id="btnExportTablesXlsx">.XLSX</button>
+                  <button type="button" class="mini-btn" id="btnExportTablesCsv">.CSV</button>
+                  <button type="button" class="mini-btn ghost" id="btnExportTablesJson">.JSON</button>
+                </div>
+              </div>
+              <div class="insp-tables-list" id="inspTablesList">
+                <div class="empty-box">Apasă <strong>Scanează Tabele</strong> după ce deschizi un PDF pentru a extrage datele structurate în Excel/CSV.</div>
+              </div>
+            </div>
+
+            <!-- Inspector 4: Metadata Editor & Sanitizer -->
+            <div class="insp-pane" id="inspPaneMeta" hidden>
+              <div class="meta-form-stack">
+                <div class="inp-cell">
+                  <label for="metaInTitle">Titlu Document</label>
+                  <input type="text" id="metaInTitle" placeholder="Titlu..." />
+                </div>
+                <div class="inp-cell">
+                  <label for="metaInAuthor">Autor</label>
+                  <input type="text" id="metaInAuthor" placeholder="Autor..." />
+                </div>
+                <div class="inp-cell">
+                  <label for="metaInSubject">Subiect / Descriere</label>
+                  <input type="text" id="metaInSubject" placeholder="Subiect..." />
+                </div>
+                <div class="inp-cell">
+                  <label for="metaInKeywords">Cuvinte cheie</label>
+                  <input type="text" id="metaInKeywords" placeholder="factură, raport, 2026..." />
+                </div>
+                <div class="inp-cell">
+                  <label for="metaInCreator">Aplicație Creator</label>
+                  <input type="text" id="metaInCreator" placeholder="Aura Docs Pro" />
+                </div>
+                <div class="inp-cell">
+                  <label for="metaInProducer">Producer</label>
+                  <input type="text" id="metaInProducer" placeholder="Aura Docs Pro" />
+                </div>
+
+                <div class="meta-btn-stack">
+                  <button type="button" class="master-cta-btn compact-cta" id="btnSaveMetadata">Salvează Metadate în PDF Nou</button>
+                  <button type="button" class="bar-btn danger-soft" id="btnSanitizeMetadata" title="Șterge toate informațiile personale, autorul și XMP din PDF">Curăță Toate Metadatele (Sanitize)</button>
+                </div>
+                <div class="result-banner" id="metaResultBox" hidden></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 5: EXPORTS / HISTORY ==================== -->
+      <section class="view-pane" id="viewHistory" hidden>
+        <header class="view-header">
+          <div>
+            <h1>Exporturi &amp; Istoric</h1>
+            <p>Documentele procesate recent în folderul tău de salvare</p>
+          </div>
+          <div class="header-actions-row">
+            <input type="text" class="search-inp-pill" id="historySearchInput" placeholder="Caută după nume sau format..." />
+            <button type="button" class="bar-btn subtle" id="btnOpenOutputsDir">Deschide Folderul</button>
+            <button type="button" class="bar-btn danger-soft" id="btnClearHistory">Golește Istoricul</button>
+          </div>
+        </header>
+
+        <div class="history-stack" id="historyList">
+          <div class="empty-box">Niciun document exportat încă. Rezultatele din Studio, Conversii, OCR și Inspector apar automat aici.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Stickers & 3D Badges Pack Modal -->
+  <div class="busy-overlay" id="stickersModal" hidden>
+    <div class="stickers-modal-card">
+      <div class="card-head-row">
+        <div>
+          <div class="vh-row">
+            <h3>Galerie Stickere 3D, Insigne &amp; Post-it</h3>
+            <span class="sticker-chip rot-pos">DIE-CUT HD</span>
+          </div>
+          <p class="muted-sub">Apasă pe orice sticker pentru a-l lipi instant pe pagina PDF (îl poți muta și redimensiona liber)</p>
+        </div>
+        <button type="button" class="icon-btn" id="btnCloseStickersModal">✕</button>
+      </div>
+
+      <div class="segmented-tabs" id="stickerCatTabs">
+        <button type="button" class="seg-tab active" data-stcat="all">Toate</button>
+        <button type="button" class="seg-tab" data-stcat="badges">Insigne &amp; Ștampile</button>
+        <button type="button" class="seg-tab" data-stcat="icons">Stickere Ilustrate</button>
+        <button type="button" class="seg-tab" data-stcat="callouts">Bule &amp; Săgeți</button>
+        <button type="button" class="seg-tab" data-stcat="notes">Post-it 3D</button>
+      </div>
+
+      <div class="stickers-grid" id="stickersGrid"></div>
+    </div>
+  </div>
+
+  <!-- Signature Pad Modal -->
+  <div class="busy-overlay" id="signatureModal" hidden>
+    <div class="sig-modal-card">
+      <div class="card-head-row">
+        <div>
+          <h3>Semnătură Electronică</h3>
+          <p class="muted-sub">Desenează semnătura mai jos, apoi plaseaz-o oriunde pe pagina PDF</p>
+        </div>
+        <button type="button" class="icon-btn" id="btnCloseSigModal">✕</button>
+      </div>
+
+      <div class="sig-canvas-wrap">
+        <canvas id="sigPadCanvas" width="540" height="190"></canvas>
+      </div>
+
+      <div class="sig-modal-footer">
+        <div class="btn-group">
+          <span class="muted-sub">Cerneală:</span>
+          <button type="button" class="swatch-dot sig-ink active" data-ink="#0f172a" style="background:#0f172a" title="Negru"></button>
+          <button type="button" class="swatch-dot sig-ink" data-ink="#1d4ed8" style="background:#1d4ed8" title="Albastru Stilou"></button>
+          <button type="button" class="swatch-dot sig-ink" data-ink="#4f46e5" style="background:#4f46e5" title="Indigo"></button>
+          <button type="button" class="mini-btn ghost" id="btnSigClear">Șterge</button>
+          <button type="button" class="mini-btn ghost" id="btnSigUseSaved" hidden>Ultima Salvată</button>
+        </div>
+        <button type="button" class="bar-btn accent-grad" id="btnSigPlace">Plasează pe Pagină</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack"></div>
+  <script src="./app.js"></script>
+</body>
+</html>

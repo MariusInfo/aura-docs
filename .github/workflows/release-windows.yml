@@ -1,0 +1,176 @@
+name: Build Windows Installer & Publish Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish/update (leave empty to use APP_VERSION from app/version.py)"
+        required: false
+        default: ""
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies & PyInstaller
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip pyinstaller
+          python -m pip install -r requirements.txt
+
+      - name: Pre-cache Offline RapidOCR AI Models & Generate Icon
+        shell: pwsh
+        run: |
+          python -c "from app.storage import ensure_app_icon; ensure_app_icon()"
+          python -c "from rapidocr import RapidOCR; from PIL import Image; ocr = RapidOCR(); ocr(Image.new('RGB', (160, 60), 'white'))"
+
+      - name: Freeze Aura Docs.exe with PyInstaller
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $pyVer = (python -c "from app.version import APP_VERSION; print(APP_VERSION)").Trim()
+          $parts = $pyVer.Split('.')
+          $v1 = if ($parts.Length -ge 1) { [int]$parts[0] } else { 1 }
+          $v2 = if ($parts.Length -ge 2) { [int]$parts[1] } else { 2 }
+          $v3 = if ($parts.Length -ge 3) { [int]$parts[2] } else { 0 }
+          $verInfo = @"
+          VSVersionInfo(
+            ffi=FixedFileInfo(
+              filevers=($v1, $v2, $v3, 0),
+              prodvers=($v1, $v2, $v3, 0),
+              mask=0x3f,
+              flags=0x0,
+              OS=0x40004,
+              fileType=0x1,
+              subtype=0x0,
+              date=(0, 0)
+            ),
+            kids=[
+              StringFileInfo([
+                StringTable(
+                  '040904B0',
+                  [
+                    StringStruct('CompanyName', 'MariusInfo'),
+                    StringStruct('FileDescription', 'Aura Docs Pro — PDF Studio, Office & AI OCR'),
+                    StringStruct('FileVersion', '$v1.$v2.$v3.0'),
+                    StringStruct('InternalName', 'Aura Docs Pro'),
+                    StringStruct('OriginalFilename', 'Aura Docs.exe'),
+                    StringStruct('ProductName', 'Aura Docs Pro'),
+                    StringStruct('ProductVersion', '$v1.$v2.$v3.0')
+                  ]
+                )
+              ]),
+              VarFileInfo([VarStruct('Translation', [1033, 1200])])
+            ]
+          )
+          "@
+          Set-Content -Path "pyinstaller_version.txt" -Value $verInfo -Encoding UTF8
+
+          pyinstaller --noconfirm --clean --onedir --windowed `
+            --name "Aura Docs" `
+            --icon "assets/aura_docs.ico" `
+            --version-file "pyinstaller_version.txt" `
+            --collect-all webview `
+            --collect-all pythonnet `
+            --collect-all clr_loader `
+            --collect-all onnxruntime `
+            --collect-all rapidocr `
+            --collect-all omegaconf `
+            --collect-all cv2 `
+            --collect-all pymupdf `
+            --collect-all fitz `
+            --collect-all docx `
+            --collect-all pptx `
+            --collect-all openpyxl `
+            --collect-all pdf2docx `
+            --collect-submodules app `
+            --collect-submodules uvicorn `
+            --hidden-import multipart `
+            --hidden-import python_multipart `
+            app/desktop_app.py
+
+          Copy-Item -Recurse -Force "static" "dist\Aura Docs\static"
+          Copy-Item -Recurse -Force "assets" "dist\Aura Docs\assets"
+
+      - name: Smoke-test compiled Aura Docs.exe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $p = Start-Process -FilePath "dist\Aura Docs\Aura Docs.exe" -ArgumentList "--self-test" -Wait -PassThru
+          if ($p.ExitCode -ne 0) {
+            $logFile = Join-Path $env:LOCALAPPDATA "AuraDocsPro\.runtime\desktop.log"
+            if (Test-Path $logFile) { Get-Content $logFile }
+            throw "Aura Docs.exe --self-test failed with exit code $($p.ExitCode)"
+          }
+          Write-Host "Self-test passed!"
+
+      - name: Compile Inno Setup Installer & Portable ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path "release_out" | Out-Null
+
+          $pyVer = (python -c "from app.version import APP_VERSION; print(APP_VERSION)").Trim()
+          $tag = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } elseif ("${{ inputs.tag }}") { "${{ inputs.tag }}" } else { "v$pyVer" }
+          $appVer = $tag.TrimStart('v','V')
+          "RELEASE_TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "APP_VER=$appVer" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "Building installer for version $appVer (tag $tag)"
+
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$appVer" "installer.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed" }
+
+          Set-Content -Path "dist\Aura Docs\.portable" -Value "portable" -Encoding UTF8
+          Push-Location "dist"
+          7z a -tzip -mx=5 "..\release_out\Aura-Docs-Pro-Portable-Win64.zip" "Aura Docs" | Out-Null
+          Pop-Location
+
+          Get-ChildItem "release_out" | Format-Table Name, Length
+
+      - name: Publish to GitHub Releases
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = $env:RELEASE_TAG
+          $title = "Aura Docs Pro $tag — Windows 10/11 (64-bit)"
+          $notes = @"
+          ## Descarcă Aura Docs Pro $tag pentru Windows 10 / 11 (64-bit)
+
+          - **Recomandat (1-Click Installer):** descarcă **`Aura-Docs-Pro-Setup.exe`** de mai jos, deschide-l și urmează pașii (nu necesită Python, Microsoft Office sau drepturi de Administrator).
+          - **Versiune Portabilă (fără instalare):** descarcă **`Aura-Docs-Pro-Portable-Win64.zip`**, dezarhivează folderul oriunde pe PC și pornește **`Aura Docs.exe`**.
+
+          ### Ce include Aura Docs Pro $tag
+          - **Editor PDF 3D Interactiv:** Desen liber, Marker, Selectare & Modificare Text direct pe pagină, Stickere 3D Die-Cut, Post-it-uri 3D, Semnătură electronică & Redactare.
+          - **Conversii 100% Offline:** PDF ↔ PowerPoint (`.pptx`), PDF ↔ Word (`.docx`), PDF ↔ Imagini HD, Compresie PDF (-90%).
+          - **OCR AI Local (Română + Multilingv):** Extragere text din poze, PDF-uri scanate și screenshot-uri (`Ctrl+V`) + creare Searchable PDF.
+          - **Reader & Inspector:** Căutare cu highlight live, extragere tabele în Excel (`.xlsx`) / `.csv`, extragere imagini și editor/sanitizer metadate.
+
+          > **Notă Windows SmartScreen:** Dacă apare mesajul *Windows protected your PC*, apasă **More info** (*Mai multe informații*) -> **Run anyway** (*Executare oricum*).
+          "@
+
+          $exists = $true
+          gh release view $tag 2>$null | Out-Null
+          if ($LASTEXITCODE -ne 0) { $exists = $false }
+
+          if ($exists) {
+            gh release upload $tag "release_out\Aura-Docs-Pro-Setup.exe" "release_out\Aura-Docs-Pro-Portable-Win64.zip" --clobber
+            gh release edit $tag --title $title --notes $notes --latest
+          } else {
+            gh release create $tag "release_out\Aura-Docs-Pro-Setup.exe" "release_out\Aura-Docs-Pro-Portable-Win64.zip" --title $title --notes $notes --latest
+          }
